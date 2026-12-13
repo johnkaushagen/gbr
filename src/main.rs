@@ -23,8 +23,6 @@ fn main() {
         }
         _ => (),
     };
-    let mut cpu = Cpu::default();
-    loop {
-        cpu.cycle_instruction(&mut buffer);
-    }
+    let mut cpu = Cpu::new();
+    dbg!(cpu);
 }

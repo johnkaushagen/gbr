@@ -1,8 +1,4 @@
-use std::ops::{Index, IndexMut};
-
-use crate::Bus;
-
-#[derive(Default)]
+#[derive(Debug)]
 pub struct RegisterFile {
     pub b: u8,
     pub c: u8,
@@ -17,6 +13,20 @@ pub struct RegisterFile {
 }
 
 impl RegisterFile {
+    pub fn new() -> Self {
+        Self {
+            b: 0,
+            c: 0,
+            d: 0,
+            e: 0,
+            h: 0,
+            l: 0,
+            a: 0,
+            flags: Flags::from(0),
+            pc: 0,
+            sp: 0,
+        }
+    }
     pub fn bc(&self) -> u16 {
         u16::from_be_bytes([self.b, self.c])
     }
@@ -43,59 +53,16 @@ impl RegisterFile {
         self.a = a;
         self.flags = f.into();
     }
-
-    pub fn hl_increment(&mut self) -> u16 {
-        let hl = self.hl();
-        self.set_hl(hl.wrapping_add(1));
-        hl
-    }
-    pub fn hl_decrement(&mut self) -> u16 {
-        let old_hl = self.hl();
-        self.set_hl(old_hl.wrapping_sub(1));
-        old_hl
-    }
 }
 
-impl Index<u8> for RegisterFile {
-    type Output = u8;
-    fn index(&self, index: u8) -> &Self::Output {
-        match index {
-            0 => &self.b,
-            1 => &self.c,
-            2 => &self.d,
-            3 => &self.e,
-            4 => &self.h,
-            5 => &self.l,
-            6 => todo!("this is the (hl) index. need to figure out how to deal with it"),
-            7 => &self.a,
-            _ => panic!("invalid index"),
-        }
-    }
-}
-
-impl IndexMut<u8> for RegisterFile {
-    fn index_mut(&mut self, index: u8) -> &mut Self::Output {
-        match index {
-            0 => &mut self.b,
-            1 => &mut self.c,
-            2 => &mut self.d,
-            3 => &mut self.e,
-            4 => &mut self.h,
-            5 => &mut self.l,
-            6 => todo!("this is the (hl) index. need to figure out how to deal with it"),
-            7 => &mut self.a,
-            _ => panic!("invalid index"),
-        }
-    }
-}
-
-#[derive(Default)]
+#[derive(Debug)]
 pub struct Flags {
     pub zero: bool,
     pub subtract: bool,
     pub half_carry: bool,
     pub carry: bool,
 }
+
 impl Flags {
     pub fn as_u8(&self) -> u8 {
         ((self.zero as u8) << 7)
@@ -112,66 +79,6 @@ impl From<u8> for Flags {
             subtract: (value >> 6) & 1 != 0,
             half_carry: (value >> 5) & 1 != 0,
             carry: (value >> 4) & 1 != 1,
-        }
-    }
-}
-
-impl From<Flags> for u8 {
-    fn from(value: Flags) -> Self {
-        ((value.zero as u8) << 7)
-            | ((value.subtract as u8) << 6)
-            | ((value.half_carry as u8) << 5)
-            | ((value.carry as u8) << 4)
-    }
-}
-
-pub enum Reg8 {
-    B,
-    C,
-    D,
-    E,
-    H,
-    L,
-    HLread,
-    A,
-}
-
-impl Reg8 {
-    pub fn from_index(index: u8) -> Self {
-        match index {
-            0 => Self::B,
-            1 => Self::C,
-            2 => Self::D,
-            3 => Self::E,
-            4 => Self::H,
-            5 => Self::L,
-            6 => Self::HLread,
-            7 => Self::A,
-            _ => panic!("Invalid index {index} for Reg::from_index"),
-        }
-    }
-    pub fn read<B: Bus>(&self, rf: &mut RegisterFile, bus: &mut B) -> u8 {
-        match self {
-            Self::B => rf.b,
-            Self::C => rf.c,
-            Self::D => rf.d,
-            Self::E => rf.e,
-            Self::H => rf.h,
-            Self::L => rf.l,
-            Self::HLread => bus.read(rf.hl()),
-            Self::A => rf.a,
-        }
-    }
-    pub fn write<B: Bus>(&self, rf: &mut RegisterFile, bus: &mut B, val: u8) {
-        match self {
-            Self::B => rf.b = val,
-            Self::C => rf.c = val,
-            Self::D => rf.d = val,
-            Self::E => rf.e = val,
-            Self::H => rf.h = val,
-            Self::L => rf.l = val,
-            Self::HLread => bus.write(rf.hl(), val),
-            Self::A => rf.a = val,
         }
     }
 }
