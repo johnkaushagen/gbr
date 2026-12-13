@@ -277,3 +277,31 @@ impl Cpu {
         u16::from_le_bytes([word_lo, word_hi])
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_fetch_byte() {
+        let mut cpu = Cpu::new();
+        let mut test_bus = [0u8; 0x10000];
+        test_bus[0] = 0xab;
+        assert_eq!(cpu.rf.pc, 0);
+        let byte = cpu.fetch_byte(&mut test_bus);
+        assert_eq!(byte, 0xab);
+        assert_eq!(cpu.rf.pc, 0x01);
+    }
+
+    #[test]
+    fn test_fetch_word() {
+        let mut cpu = Cpu::new();
+        let mut test_bus = [0u8; 0x10000];
+        test_bus[0] = 0xab;
+        test_bus[1] = 0x4f;
+        assert_eq!(cpu.rf.pc, 0);
+        let word = cpu.fetch_word(&mut test_bus);
+        assert_eq!(word, 0x4fab);
+        assert_eq!(cpu.rf.pc, 0x02);
+    }
+}
