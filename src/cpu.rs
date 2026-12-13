@@ -18,6 +18,10 @@ impl Cpu {
     pub fn cycle_instruction<B: Bus>(&mut self, bus: &mut B) -> Result<usize, String> {
         let addr = self.rf.pc;
         let opcode = self.fetch_byte(bus);
+        match opcode {
+            0x00 => Ok(4),
+            _ => todo!("opcode {opcode:#04x}; ({addr:#06x})"),
+        }
         //         match opcode {
         //             0x00 => Ok(4),
         //             0x01 | 0x11 | 0x21 | 0x31 => {
@@ -262,7 +266,6 @@ impl Cpu {
         //             }
         //             _ => todo!("{opcode:#04x}"),
         //         }
-        Ok(0)
     }
 
     pub fn fetch_byte<B: Bus>(&mut self, bus: &mut B) -> u8 {

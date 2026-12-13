@@ -24,5 +24,7 @@ fn main() {
         _ => (),
     };
     let mut cpu = Cpu::new();
-    dbg!(cpu);
+    loop {
+        let _ = cpu.cycle_instruction(&mut buffer);
+    }
 }
