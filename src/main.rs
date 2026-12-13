@@ -24,6 +24,7 @@ fn main() {
         _ => (),
     };
     let mut cpu = Cpu::new();
+    cpu.skip_bootrom();
     loop {
         let _ = cpu.cycle_instruction(&mut buffer);
     }

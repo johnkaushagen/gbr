@@ -15,6 +15,10 @@ impl Cpu {
         }
     }
 
+    pub fn skip_bootrom(&mut self) {
+        self.rf.pc = 0x200;
+    }
+
     pub fn cycle_instruction<B: Bus>(&mut self, bus: &mut B) -> Result<usize, String> {
         let addr = self.rf.pc;
         let opcode = self.fetch_byte(bus);
