@@ -25,6 +25,27 @@ impl Cpu {
         match opcode {
             0x00 => Ok(4),
 
+            // 8-bit reg,imm loads
+            0x06 | 0x0e | 0x16 | 0x1e | 0x26 | 0x2e | 0x36 | 0x3e => {
+                let n8 = self.fetch_byte(bus);
+                let dst_reg = (opcode >> 3) & 0b111;
+                match dst_reg {
+                    0 => self.rf.b = n8,
+                    1 => self.rf.c = n8,
+                    2 => self.rf.d = n8,
+                    3 => self.rf.e = n8,
+                    4 => self.rf.h = n8,
+                    5 => self.rf.l = n8,
+                    6 => bus.write(self.rf.hl(), n8),
+                    7 => self.rf.a = n8,
+                    _ => unreachable!(),
+                };
+                if dst_reg == 0x06 {
+                    return Ok(12);
+                }
+                Ok(8)
+            }
+
             // 16-bit reg,imm loads
             0x01 => {
                 let bc = self.fetch_word(bus);
@@ -98,6 +119,66 @@ impl Cpu {
 mod tests {
     use super::*;
 
+    #[test]
+    fn test_8bit_reg_imm_loads() {
+        let mut cpu = Cpu::new();
+        let mut test_bus = [0u8; 0x10000];
+        cpu.rf.set_hl(0xffff);
+        test_bus[..0x0010].copy_from_slice(&[
+            0x06, 0xab, 0x0e, 0xab, 0x16, 0xab, 0x1e, 0xab, 0x26, 0xab, 0x2e, 0xab, 0x36, 0xab,
+            0x3e, 0xab,
+        ]);
+
+        let tstates = match cpu.cycle_instruction(&mut test_bus) {
+            Ok(n) => n,
+            Err(e) => panic!("{e}"),
+        };
+        assert_eq!(cpu.rf.b, 0xab);
+        assert_eq!(tstates, 8);
+        let tstates = match cpu.cycle_instruction(&mut test_bus) {
+            Ok(n) => n,
+            Err(e) => panic!("{e}"),
+        };
+        assert_eq!(cpu.rf.c, 0xab);
+        assert_eq!(tstates, 8);
+        let tstates = match cpu.cycle_instruction(&mut test_bus) {
+            Ok(n) => n,
+            Err(e) => panic!("{e}"),
+        };
+        assert_eq!(cpu.rf.d, 0xab);
+        assert_eq!(tstates, 8);
+        let tstates = match cpu.cycle_instruction(&mut test_bus) {
+            Ok(n) => n,
+            Err(e) => panic!("{e}"),
+        };
+        assert_eq!(cpu.rf.e, 0xab);
+        assert_eq!(tstates, 8);
+        let tstates = match cpu.cycle_instruction(&mut test_bus) {
+            Ok(n) => n,
+            Err(e) => panic!("{e}"),
+        };
+        assert_eq!(cpu.rf.h, 0xab);
+        assert_eq!(tstates, 8);
+        let tstates = match cpu.cycle_instruction(&mut test_bus) {
+            Ok(n) => n,
+            Err(e) => panic!("{e}"),
+        };
+        assert_eq!(cpu.rf.l, 0xab);
+        assert_eq!(tstates, 8);
+        cpu.rf.set_hl(0xffff);
+        let tstates = match cpu.cycle_instruction(&mut test_bus) {
+            Ok(n) => n,
+            Err(e) => panic!("{e}"),
+        };
+        assert_eq!(test_bus[0xffff], 0xab);
+        assert_eq!(tstates, 12);
+        let tstates = match cpu.cycle_instruction(&mut test_bus) {
+            Ok(n) => n,
+            Err(e) => panic!("{e}"),
+        };
+        assert_eq!(cpu.rf.a, 0xab);
+        assert_eq!(tstates, 8);
+    }
     #[test]
     fn test_16bit_register_loads() {
         let mut cpu = Cpu::new();
