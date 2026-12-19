@@ -28,22 +28,9 @@ impl Cpu {
             // 8-bit reg,imm loads
             0x06 | 0x0e | 0x16 | 0x1e | 0x26 | 0x2e | 0x36 | 0x3e => {
                 let n8 = self.fetch_byte(bus);
-                let dst_reg = (opcode >> 3) & 0b111;
-                match dst_reg {
-                    0 => self.rf.b = n8,
-                    1 => self.rf.c = n8,
-                    2 => self.rf.d = n8,
-                    3 => self.rf.e = n8,
-                    4 => self.rf.h = n8,
-                    5 => self.rf.l = n8,
-                    6 => bus.write(self.rf.hl(), n8),
-                    7 => self.rf.a = n8,
-                    _ => unreachable!(),
-                };
-                if dst_reg == 0x06 {
-                    return Ok(12);
-                }
-                Ok(8)
+                let dst = (opcode >> 3) & 0b111;
+                self.write8(bus, dst, n8);
+                Ok(if dst == 6 { 12 } else { 8 })
             }
 
             // 16-bit reg,imm loads
@@ -69,36 +56,40 @@ impl Cpu {
 
             // 8-bit register-register loads
             0x40..=0x75 | 0x77..0x80 => {
-                let src_idx = opcode & 0b111;
-                let dst_idx = (opcode >> 3) & 0b111;
-                let src = match src_idx {
-                    0 => self.rf.b,
-                    1 => self.rf.c,
-                    2 => self.rf.d,
-                    3 => self.rf.e,
-                    4 => self.rf.h,
-                    5 => self.rf.l,
-                    6 => bus.read(self.rf.hl()),
-                    7 => self.rf.a,
-                    _ => unreachable!(),
-                };
-                match dst_idx {
-                    0 => self.rf.b = src,
-                    1 => self.rf.c = src,
-                    2 => self.rf.d = src,
-                    3 => self.rf.e = src,
-                    4 => self.rf.h = src,
-                    5 => self.rf.l = src,
-                    6 => bus.write(self.rf.hl(), src),
-                    7 => self.rf.a = src,
-                    _ => unreachable!(),
-                };
-                if dst_idx == 0x06 || src_idx == 0x06 {
-                    return Ok(8);
-                }
-                Ok(4)
+                let src = opcode & 0b111;
+                let dst = (opcode >> 3) & 0b111;
+                let val = self.read8(bus, src);
+                self.write8(bus, dst, val);
+                Ok(if dst == 0x06 || src == 0x06 { 8 } else { 4 })
             }
             _ => todo!("opcode {opcode:#04x}; ({addr:#06x})"),
+        }
+    }
+
+    pub fn read8<B: Bus>(&mut self, bus: &mut B, idx: u8) -> u8 {
+        match idx {
+            0 => self.rf.b,
+            1 => self.rf.c,
+            2 => self.rf.d,
+            3 => self.rf.e,
+            4 => self.rf.h,
+            5 => self.rf.l,
+            6 => bus.read(self.rf.hl()),
+            7 => self.rf.a,
+            _ => panic!("invalid register index {idx} in 'cpu.read8'"),
+        }
+    }
+    pub fn write8<B: Bus>(&mut self, bus: &mut B, idx: u8, val: u8) {
+        match idx {
+            0 => self.rf.b = val,
+            1 => self.rf.c = val,
+            2 => self.rf.d = val,
+            3 => self.rf.e = val,
+            4 => self.rf.h = val,
+            5 => self.rf.l = val,
+            6 => bus.write(self.rf.hl(), val),
+            7 => self.rf.a = val,
+            _ => panic!("invalid register index {idx} in 'cpu.write8'"),
         }
     }
 
